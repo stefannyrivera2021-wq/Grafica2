@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gráfico en tiempo real</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      color: #0f0;
+      font-family: monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas {
+      width: 95vw !important;
+      height: 85vh !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="grafico"></canvas>
+
+  <script>
+    const ctx = document.getElementById("grafico").getContext("2d");
+    const apiUrl = "https://hermes-client.vercel.app/api/sensor/data/a131a747-a5da-41a2-bebe-0ab3fd534a95?limit=1";
+    const maxPoints = 30;
+
+    const data = {
+      labels: [],
+      datasets: [
+        {
+          label: "Valor del Sensor",
+          data: [],
+          borderColor: "#00ff88",
+          borderWidth: 2,
+          fill: false,
+          tension: 0.25,
+        },
+      ],
+    };
+
+    const chart = new Chart(ctx, {
+      type: "line",
+      data: data,
+      options: {
+        responsive: true,
+        animation: false,
+        scales: {
+          x: { ticks: { color: "#0f0" } },
+          y: { ticks: { color: "#0f0" } },
+        },
+        plugins: {
+          legend: { labels: { color: "#0f0" } },
+        },
+      },
+    });
+
+    async function fetchData() {
+      try {
+        const res = await fetch(apiUrl);
+        const json = await res.json();
+
+        // ✅ Extraer valor del JSON
+        if (json.success && json.data && json.data.length > 0) {
+          const valor = json.data[0].value;
+          const hora = new Date().toLocaleTimeString();
+
+          data.labels.push(hora);
+          data.datasets[0].data.push(valor);
+
+          if (data.labels.length > maxPoints) {
+            data.labels.shift();
+            data.datasets[0].data.shift();
+          }
+
+          chart.update();
+        } else {
+          console.warn("Respuesta sin datos válidos:", json);
+        }
+      } catch (err) {
+        console.error("Error obteniendo datos:", err);
+      }
+    }
+
+    // Actualiza cada 2 segundos
+    fetchData();
+    setInterval(fetchData, 2000);
+  </script>
+</body>
+</html>
